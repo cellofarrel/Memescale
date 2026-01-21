@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # 1. YOUR APP (Backend)
+  meme-app:
+    build: .
+    container_name: meme-app
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+    environment:
+      # Koneksi ke Database (Sesuai service 'db' di bawah)
+      - DATABASE_URL=postgresql://memeuser:memepassword@db:5432/memedb
+    depends_on:
+      - db
+    networks:
+      - monitoring
+
+  # 2. DATABASE (PostgreSQL)
+  db:
+    image: postgres:13-alpine
+    container_name: meme-db
+    environment:
+      - POSTGRES_USER=memeuser
+      - POSTGRES_PASSWORD=memepassword
+      - POSTGRES_DB=memedb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - monitoring
+
+  # 3. PROMETHEUS
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - monitoring
+
+  # 4. GRAFANA
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+
+volumes:
+  postgres_data:

@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 5s # Scrape frequently for the exam simulation
+
+scrape_configs:
+  - job_name: 'meme_app'
+    static_configs:
+      - targets: ['meme-app:5000'] # 'meme-app' is the docker service name

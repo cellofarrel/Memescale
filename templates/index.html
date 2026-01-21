@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemeScale | Cloud Native Generator</title>
+    <style>
+        :root { --primary: #00f2ff; --bg: #0a0e17; --card: #151b26; --text: #e0e6ed; }
+        body {
+            background-color: var(--bg); color: var(--text);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+        .container {
+            background-color: var(--card); padding: 2rem; border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); width: 100%; max-width: 450px;
+            text-align: center; border: 1px solid #2a3b55;
+        }
+        h1 { margin-top: 0; background: linear-gradient(90deg, #fff, var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        input[type="text"] {
+            width: 100%; padding: 15px; margin-bottom: 15px; background: #0d1219;
+            border: 1px solid #2a3b55; color: #fff; border-radius: 8px; box-sizing: border-box;
+        }
+        .file-upload-label {
+            display: block; padding: 15px; background: #1c2533; border: 2px dashed #2a3b55;
+            border-radius: 8px; cursor: pointer; color: #8b9bb4; margin-bottom: 20px;
+        }
+        button {
+            width: 100%; padding: 15px; background: var(--primary); color: #000;
+            border: none; border-radius: 8px; font-weight: bold; cursor: pointer;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        /* HISTORY TABLE STYLE */
+        .history-section { margin-top: 30px; border-top: 1px solid #2a3b55; paddingTop: 20px; }
+        .history-title { font-size: 0.9rem; color: #8b9bb4; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { text-align: left; color: var(--primary); padding-bottom: 8px; }
+        td { padding: 8px 0; border-bottom: 1px solid #1c2533; color: #ccc; }
+        td:last-child { text-align: right; color: #666; font-family: monospace; }
+        
+        #loading { display: none; margin-top: 20px; }
+        .spinner {
+            width: 30px; height: 30px; border: 3px solid #1c2533;
+            border-top: 3px solid var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite; margin: 0 auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>MemeScale</h1>
+        <p style="color:#8b9bb4; margin-bottom: 2rem;">Cloud-Native Generator v2.0</p>
+
+        <form action="/generate" method="post" enctype="multipart/form-data" onsubmit="showLoading()">
+            <input type="text" name="text" placeholder="ENTER TEXT HERE..." required autocomplete="off">
+            <div style="position:relative; margin-bottom:20px;">
+                <label for="image" class="file-upload-label" id="fileLabel">📂 Choose Image File</label>
+                <input type="file" name="image" id="image" accept="image/*" required onchange="updateFileName()" style="display:none;">
+            </div>
+            <button type="submit">GENERATE MEME</button>
+        </form>
+
+        <div id="loading">
+            <div class="spinner"></div>
+            <p style="font-size: 0.9rem; margin-top: 10px;">Processing & Saving to DB...</p>
+        </div>
+
+        <div class="history-section">
+            <div class="history-title">Recent Activity (PostgreSQL)</div>
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Meme Text</th>
+                        <th style="text-align:right">Time</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    <tr><td colspan="2" style="text-align:center; padding:10px;">Loading data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function updateFileName() {
+            const input = document.getElementById('image');
+            if(input.files.length > 0) {
+                const label = document.getElementById('fileLabel');
+                label.innerText = "✅ " + input.files[0].name;
+                label.style.borderColor = "#00f2ff";
+                label.style.color = "#fff";
+            }
+        }
+        function showLoading() {
+            document.querySelector('form').style.display = 'none';
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        // AUTO FETCH HISTORY
+        async function loadHistory() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                const tbody = document.getElementById('historyBody');
+                tbody.innerHTML = ''; // Clear loading text
+
+                if(data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;">No memes yet</td></tr>';
+                    return;
+                }
+
+                data.forEach(item => {
+                    const row = `<tr>
+                        <td>"${item.text}"</td>
+                        <td>${item.date}</td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+        
+        // Load history when page opens
+        window.onload = loadHistory;
+    </script>
+</body>
+</html>
